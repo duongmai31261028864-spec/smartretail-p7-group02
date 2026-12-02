@@ -1,7 +1,32 @@
 #include <iostream>
 #include <string>
+#include <vector>
+#include <sstream>
+#include <cstdlib>
 
 using namespace std;
+// === TASK T05: Pick List Parsing & Warehouse Distance ===
+
+vector<string> parsePickList(const string& rawList) {
+    vector<string> items;
+    stringstream ss(rawList);
+    string token;
+
+    while (getline(ss, token, ',')) {
+        size_t start = token.find_first_not_of(" \t\r\n");
+        size_t end = token.find_last_not_of(" \t\r\n");
+
+        if (start != string::npos && end != string::npos) {
+            items.push_back(token.substr(start, end - start + 1));
+        }
+    }
+
+    return items;
+}
+
+int stepsBetween(int aisleA, int posA, int aisleB, int posB) {
+    return abs(aisleA - aisleB) * 10 + abs(posA - posB);
+}
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
