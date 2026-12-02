@@ -211,14 +211,21 @@ bool loadSalesHistory(const string& path, const vector<Product>& products, vecto
 // TASK T05: Pick List & Warehouse Distance
 // Author: tranduy17042008-star
 // ==========================================
-
 int main(int argc, char* argv[]) {
-    string dataDir = (argc > 1) ? argv[1] : "data/sample";
+    if (argc < 2) {
+        cerr << "Usage: p7 <data_folder> [store_id] [pick_list]" << endl;
+        return 1;
+    }
+
+    string dataDir = argv[1];
+    string storeId = (argc >= 3) ? argv[2] : "S001";
+    string pickListStr = (argc >= 4) ? argv[3] : "P005,P001,P008";
+
     vector<Product> products;
     vector<SalesRecord> sales;
 
-    loadProducts(dataDir + "/products.csv", products);
-    loadSalesHistory(dataDir + "/sales_history.csv", products, sales);
+    if (!loadProducts(dataDir + "/products.csv", products)) return 1;
+    if (!loadSalesHistory(dataDir + "/sales_history.csv", products, sales)) return 1;
 
     cout << "Loaded products: " << products.size() << ", sales records: " << sales.size() << endl;
     return 0;
