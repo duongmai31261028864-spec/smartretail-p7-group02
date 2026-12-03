@@ -2,9 +2,30 @@
 #include <string>
 
 using namespace std;
+string replStatus(int stock, double rop)
+{
+    if (stock == 0)
+    {
+        return "STOCKOUT";
+    }
+    else if (stock < rop / 2.0)
+    {
+        return "URGENT";
+    }
+    else if (stock <= rop)
+    {
+        return "REORDER NOW";
+    }
+    else
+    {
+        return "OK";
+    }
+}
 
-int main(int argc, char* argv[]) {
-    if (argc < 2) {
+int main(int argc, char *argv[])
+{
+    if (argc < 2)
+    {
         cerr << "Usage: p7 <data_folder> [store_id] [pick_list]" << endl;
         return 1;
     }
