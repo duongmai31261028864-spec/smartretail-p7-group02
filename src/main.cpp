@@ -1,46 +1,502 @@
+
 #include <iostream>
-#include <string>
-#include <vector>
+#include <fstream>
 #include <sstream>
-#include <cstdlib>
+#include <vector>
+#include <string>
+#include <cmath>
+#include <iomanip>
 
 using namespace std;
-// === TASK T05: Pick List Parsing & Warehouse Distance ===
 
-vector<string> parsePickList(const string& rawList) {
-    vector<string> items;
-    stringstream ss(rawList);
-    string token;
+// ==========================================
+// TASK T03: Core Function
+// Author: tthu53479-beep
+// ==========================================
 
-    while (getline(ss, token, ',')) {
-        size_t start = token.find_first_not_of(" \t\r\n");
-        size_t end = token.find_last_not_of(" \t\r\n");
+string replStatus(int stock, double rop)
+{
+    if (stock == 0)
+    {
+        return "STOCKOUT";
+    }
+    else if (stock < rop / 2.0)
+    {
+        return "URGENT";
+    }
+    else if (stock <= rop)
+    {
+        return "REORDER NOW";
+    }
+    else
+    {
+        return "OK";
+    }
+}
 
-        if (start != string::npos && end != string::npos) {
-            items.push_back(token.substr(start, end - start + 1));
+// ==========================================
+// DATA STRUCTURES (Shared across all tasks)
+// ==========================================
+
+struct Product
+{
+    string productId;
+    string name;
+    string category;
+    string brand;
+    double price;
+    double rating;
+};
+
+struct InventoryItem
+{
+    string storeId;
+    string productId;
+    int stock;
+};
+
+struct SalesRecord
+{
+    string date;
+    string storeId;
+    string productId;
+    int unitsSold;
+};
+
+struct Shelf
+{
+    string productId;
+    int aisle;
+    int position;
+};
+
+struct ReplenishmentPlan
+{
+    string productId;
+    double avgDailyDemand;
+    int stock;
+    double rop;
+    double coverDays;
+    bool hasInfiniteCover;
+    string status;
+    int orderQty;
+};
+
+// ==========================================
+// TASK T02: Load Products & Sales History
+// ==========================================
+
+vector<string> splitCsvLine(const string &line)
+{
+    vector<string> cols;
+    stringstream ss(line);
+    string item;
+
+    while (getline(ss, item, ','))
+    {
+        if (!item.empty() && item.back() == '\r')
+        {
+            item.pop_back();
+        }
+        cols.push_back(item);
+    }
+
+    if (!line.empty() && line.back() == ',')
+    {
+        cols.push_back("");
+    }
+
+    return cols;
+}
+
+bool isValidDate(const string &date)
+{
+    if (date.size() != 10 || date[4] != '-' || date[7] != '-')
+        return false;
+
+    for (int i = 0; i < 10; ++i)
+    {
+        if (i == 4 || i == 7)
+            continue;
+
+        if (date[i] < '0' || date[i] > '9')
+            return false;
+    }
+
+    int year = stoi(date.substr(0, 4));
+    int month = stoi(date.substr(5, 2));
+    int day = stoi(date.substr(8, 2));
+
+    if (year < 2000 || month < 1 || month > 12 ||
+        day < 1 || day > 31)
+        return false;
+
+    int daysInMonth[] = {
+        0, 31, 28, 31, 30, 31,
+        30, 31, 30, 31, 30, 31};
+
+    bool isLeap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+
+    if (isLeap)
+        daysInMonth[2] = 29;
+
+    return day <= daysInMonth[month];
+}
+
+bool productExists(
+    const vector<Product> &products,
+    const string &productId)
+{
+    for (size_t i = 0; i < products.size(); ++i)
+    {
+        if (products[i].productId == productId)
+            return true;
+    }
+
+    return false;
+}
+
+bool isDuplicateSale(
+    const vector<SalesRecord> &sales,
+    const string &date,
+    const string &storeId,
+    const string &productId)
+{
+    for (size_t i = 0; i < sales.size(); ++i)
+    {
+        if (sales[i].date == date &&
+            sales[i].storeId == storeId &&
+            sales[i].productId == productId)
+        {
+            return true;
         }
     }
 
-    return items;
+    return false;
 }
 
-int stepsBetween(int aisleA, int posA, int aisleB, int posB) {
-    return abs(aisleA - aisleB) * 10 + abs(posA - posB);
+bool loadProducts(
+    const string &path,
+    vector<Product> &products)
+{
+    ifstream file(path);
+
+    if (!file.is_open())
+    {
+        cerr << "Error: Cannot open file " << path << endl;
+        return false;
+    }
+
+    string line;
+
+    if (!getline(file, line))
+        return true;
+
+    int lineNum = 1;
+
+    while (getline(file, line))
+    {
+        lineNum++;
+
+        if (line.empty() || line == "\r")
+            continue;
+
+        vector<string> cols = splitCsvLine(line);
+
+        if (cols.size() != 6 || cols[0].empty())
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid column count or empty product_id"
+                 << endl;
+            continue;
+        }
+
+        if (productExists(products, cols[0]))
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Duplicate product_id " << cols[0] << endl;
+            continue;
+        }
+
+        try
+        {
+            double price = stod(cols[4]);
+            double rating = stod(cols[5]);
+
+            if (price < 0.0 || rating < 0.0)
+            {
+                cerr << "Warning (" << path << ":" << lineNum
+                     << "): Negative price or rating" << endl;
+                continue;
+            }
+
+            products.push_back(Product{
+                cols[0], cols[1], cols[2],
+                cols[3], price, rating});
+        }
+        catch (...)
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid numeric format" << endl;
+        }
+    }
+
+    return true;
 }
 
-int main(int argc, char* argv[]) {
-    if (argc < 2) {
-        cerr << "Usage: p7 <data_folder> [store_id] [pick_list]" << endl;
+bool loadSalesHistory(
+    const string &path,
+    const vector<Product> &products,
+    vector<SalesRecord> &sales)
+{
+    ifstream file(path);
+
+    if (!file.is_open())
+    {
+        cerr << "Error: Cannot open file " << path << endl;
+        return false;
+    }
+
+    string line;
+
+    if (!getline(file, line))
+        return true;
+
+    int lineNum = 1;
+
+    while (getline(file, line))
+    {
+        lineNum++;
+
+        if (line.empty() || line == "\r")
+            continue;
+
+        vector<string> cols = splitCsvLine(line);
+
+        if (cols.size() != 4)
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid column count" << endl;
+            continue;
+        }
+
+        string date = cols[0];
+        string storeId = cols[1];
+        string productId = cols[2];
+
+        if (!isValidDate(date))
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid date " << date << endl;
+            continue;
+        }
+
+        if (storeId.empty() ||
+            !productExists(products, productId))
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Unknown product_id " << productId << endl;
+            continue;
+        }
+
+        if (isDuplicateSale(
+                sales, date, storeId, productId))
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Duplicate key (" << date << ", "
+                 << storeId << ", " << productId << ")"
+                 << endl;
+            continue;
+        }
+
+        try
+        {
+            int units = stoi(cols[3]);
+
+            if (units < 0)
+            {
+                cerr << "Warning (" << path << ":" << lineNum
+                     << "): Negative units_sold" << endl;
+                continue;
+            }
+
+            sales.push_back(SalesRecord{
+                date, storeId, productId, units});
+        }
+        catch (...)
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid units_sold format" << endl;
+        }
+    }
+
+    return true;
+}
+
+// ==========================================
+// TASK T03: Core Replenishment Logic
+// ==========================================
+
+// ==========================================
+// TASK T04: Load Inventory & Store Layout
+// ==========================================
+bool isDuplicateInventory(const vector<InventoryItem>& inventory,
+                          const string& storeId, const string& productId) {
+    for (size_t i = 0; i < inventory.size(); ++i) {
+        if (inventory[i].storeId == storeId && inventory[i].productId == productId) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool isDuplicateShelf(const vector<Shelf>& shelves, const string& productId) {
+    for (size_t i = 0; i < shelves.size(); ++i) {
+        if (shelves[i].productId == productId) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool parseStrictIntT04(const string& str, int& outVal) {
+    if (str.empty()) return false;
+    try {
+        size_t pos = 0;
+        int val = stoi(str, &pos);
+        if (pos != str.size()) return false;
+        outVal = val;
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool loadInventory(const string& path, const vector<Product>& products, vector<InventoryItem>& inventory) {
+    ifstream file(path);
+    if (!file.is_open()) {
+        cerr << "Error: Cannot open file " << path << endl;
+        return false;
+    }
+
+    string line;
+    if (!getline(file, line)) return true;
+
+    int lineNum = 1;
+    while (getline(file, line)) {
+        lineNum++;
+        if (line.empty() || line == "\r") continue;
+
+        vector<string> cols = splitCsvLine(line);
+        if (cols.size() != 3) {
+            cerr << "Warning (" << path << ":" << lineNum << "): Invalid column count" << endl;
+            continue;
+        }
+
+        string storeId = cols[0];
+        string productId = cols[1];
+        string stockStr = cols[2];
+
+        if (storeId.empty() || !productExists(products, productId)) {
+            cerr << "Warning (" << path << ":" << lineNum << "): Invalid store_id or unknown product_id " << productId << endl;
+            continue;
+        }
+        if (isDuplicateInventory(inventory, storeId, productId)) {
+            cerr << "Warning (" << path << ":" << lineNum << "): Duplicate key (" << storeId << ", " << productId << ")" << endl;
+            continue;
+        }
+
+        int stock = 0;
+        if (!parseStrictIntT04(stockStr, stock) || stock < 0) {
+            cerr << "Warning (" << path << ":" << lineNum << "): Invalid or negative stock" << endl;
+            continue;
+        }
+
+        inventory.push_back(InventoryItem{storeId, productId, stock});
+    }
+    return true;
+}
+
+bool loadStoreLayout(const string& path, const vector<Product>& products, vector<Shelf>& shelves) {
+    ifstream file(path);
+    if (!file.is_open()) {
+        cerr << "Error: Cannot open file " << path << endl;
+        return false;
+    }
+
+    string line;
+    if (!getline(file, line)) return true;
+
+    int lineNum = 1;
+    while (getline(file, line)) {
+        lineNum++;
+        if (line.empty() || line == "\r") continue;
+
+        vector<string> cols = splitCsvLine(line);
+        if (cols.size() != 3) {
+            cerr << "Warning (" << path << ":" << lineNum << "): Invalid column count" << endl;
+            continue;
+        }
+
+        string productId = cols[0];
+        string aisleStr = cols[1];
+        string posStr = cols[2];
+
+        if (!productExists(products, productId)) {
+            cerr << "Warning (" << path << ":" << lineNum << "): Unknown product_id " << productId << endl;
+            continue;
+        }
+        if (isDuplicateShelf(shelves, productId)) {
+            cerr << "Warning (" << path << ":" << lineNum << "): Duplicate product_id " << productId << endl;
+            continue;
+        }
+
+        int aisle = 0;
+        int position = 0;
+        if (!parseStrictIntT04(aisleStr, aisle) || !parseStrictIntT04(posStr, position) || aisle < 1 || position < 1) {
+            cerr << "Warning (" << path << ":" << lineNum << "): Invalid aisle or position" << endl;
+            continue;
+        }
+
+        shelves.push_back(Shelf{productId, aisle, position});
+    }
+    return true;
+}
+
+// ==========================================
+// TASK T05: Pick List & Warehouse Distance
+// ==========================================
+
+int main(int argc, char *argv[])
+{
+    if (argc < 2)
+    {
+        cerr << "Usage: p7 <data_folder> [store_id] [pick_list]"
+             << endl;
         return 1;
     }
 
-    string dataFolder = argv[1];
-    string storeId = (argc >= 3) ? argv[2] : "S001";
-    string pickListStr = (argc >= 4) ? argv[3] : "P005,P001,P008";
+    string dataDir = argv[1];
 
-    cout << "Data folder: " << dataFolder << endl;
-    cout << "Store ID: " << storeId << endl;
-    cout << "Pick list: " << pickListStr << endl;
+    string storeId =
+        (argc >= 3) ? argv[2] : "S001";
 
+    string pickListStr =
+        (argc >= 4) ? argv[3] : "P005,P001,P008";
+
+   vector<Product> products;
+    vector<SalesRecord> sales;
+    vector<InventoryItem> inventory;
+    vector<Shelf> shelves;
+
+    if (!loadProducts(dataDir + "/products.csv", products)) return 1;
+    if (!loadSalesHistory(dataDir + "/sales_history.csv", products, sales)) return 1;
+    if (!loadInventory(dataDir + "/inventory.csv", products, inventory)) return 1;
+    if (!loadStoreLayout(dataDir + "/store_layout.csv", products, shelves)) return 1;
+
+    cout << "Loaded products: " << products.size()
+         << ", sales records: " << sales.size()
+         << ", inventory items: " << inventory.size()
+         << ", shelves: " << shelves.size() << endl;
     return 0;
 }
