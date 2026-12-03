@@ -4,6 +4,10 @@
 #include <sstream>
 #include <vector>
 #include <string>
+
+
+#include <cstdlib>
+
 #include <cmath>
 #include <iomanip>
 
@@ -466,6 +470,31 @@ bool loadStoreLayout(const string& path, const vector<Product>& products, vector
 // ==========================================
 // TASK T05: Pick List & Warehouse Distance
 // ==========================================
+vector<string> parsePickList(const string& rawList) {
+    vector<string> items;
+    stringstream ss(rawList);
+    string token;
+
+
+
+
+
+
+    while (getline(ss, token, ',')) {
+        size_t start = token.find_first_not_of(" \t\r\n");
+        size_t end = token.find_last_not_of(" \t\r\n");
+
+        if (start != string::npos && end != string::npos) {
+            items.push_back(token.substr(start, end - start + 1));
+        }
+    }
+
+    return items;
+}
+
+int stepsBetween(int aisleA, int posA, int aisleB, int posB) {
+    return abs(aisleA - aisleB) * 10 + abs(posA - posB);
+}
 
 int main(int argc, char *argv[])
 {
@@ -473,6 +502,7 @@ int main(int argc, char *argv[])
     {
         cerr << "Usage: p7 <data_folder> [store_id] [pick_list]"
              << endl;
+
         return 1;
     }
 
@@ -494,9 +524,14 @@ int main(int argc, char *argv[])
     if (!loadInventory(dataDir + "/inventory.csv", products, inventory)) return 1;
     if (!loadStoreLayout(dataDir + "/store_layout.csv", products, shelves)) return 1;
 
+    
+        vector<string> pickList = parsePickList(pickListStr);
+
     cout << "Loaded products: " << products.size()
          << ", sales records: " << sales.size()
          << ", inventory items: " << inventory.size()
-         << ", shelves: " << shelves.size() << endl;
+         << ", shelves: " << shelves.size()
+         << ", pick list items: " << pickList.size() << endl;
+
     return 0;
 }
