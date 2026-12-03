@@ -1,7 +1,19 @@
+
 #include <iostream>
+#include <fstream>
+#include <sstream>
+#include <vector>
 #include <string>
+#include <cmath>
+#include <iomanip>
 
 using namespace std;
+
+// ==========================================
+// TASK T03: Core Function
+// Author: tthu53479-beep
+// ==========================================
+
 string replStatus(int stock, double rop)
 {
     if (stock == 0)
@@ -22,21 +34,347 @@ string replStatus(int stock, double rop)
     }
 }
 
+// ==========================================
+// DATA STRUCTURES (Shared across all tasks)
+// ==========================================
+
+struct Product
+{
+    string productId;
+    string name;
+    string category;
+    string brand;
+    double price;
+    double rating;
+};
+
+struct InventoryItem
+{
+    string storeId;
+    string productId;
+    int stock;
+};
+
+struct SalesRecord
+{
+    string date;
+    string storeId;
+    string productId;
+    int unitsSold;
+};
+
+struct Shelf
+{
+    string productId;
+    int aisle;
+    int position;
+};
+
+struct ReplenishmentPlan
+{
+    string productId;
+    double avgDailyDemand;
+    int stock;
+    double rop;
+    double coverDays;
+    bool hasInfiniteCover;
+    string status;
+    int orderQty;
+};
+
+// ==========================================
+// TASK T02: Load Products & Sales History
+// ==========================================
+
+vector<string> splitCsvLine(const string &line)
+{
+    vector<string> cols;
+    stringstream ss(line);
+    string item;
+
+    while (getline(ss, item, ','))
+    {
+        if (!item.empty() && item.back() == '\r')
+        {
+            item.pop_back();
+        }
+        cols.push_back(item);
+    }
+
+    if (!line.empty() && line.back() == ',')
+    {
+        cols.push_back("");
+    }
+
+    return cols;
+}
+
+bool isValidDate(const string &date)
+{
+    if (date.size() != 10 || date[4] != '-' || date[7] != '-')
+        return false;
+
+    for (int i = 0; i < 10; ++i)
+    {
+        if (i == 4 || i == 7)
+            continue;
+
+        if (date[i] < '0' || date[i] > '9')
+            return false;
+    }
+
+    int year = stoi(date.substr(0, 4));
+    int month = stoi(date.substr(5, 2));
+    int day = stoi(date.substr(8, 2));
+
+    if (year < 2000 || month < 1 || month > 12 ||
+        day < 1 || day > 31)
+        return false;
+
+    int daysInMonth[] = {
+        0, 31, 28, 31, 30, 31,
+        30, 31, 30, 31, 30, 31};
+
+    bool isLeap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+
+    if (isLeap)
+        daysInMonth[2] = 29;
+
+    return day <= daysInMonth[month];
+}
+
+bool productExists(
+    const vector<Product> &products,
+    const string &productId)
+{
+    for (size_t i = 0; i < products.size(); ++i)
+    {
+        if (products[i].productId == productId)
+            return true;
+    }
+
+    return false;
+}
+
+bool isDuplicateSale(
+    const vector<SalesRecord> &sales,
+    const string &date,
+    const string &storeId,
+    const string &productId)
+{
+    for (size_t i = 0; i < sales.size(); ++i)
+    {
+        if (sales[i].date == date &&
+            sales[i].storeId == storeId &&
+            sales[i].productId == productId)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool loadProducts(
+    const string &path,
+    vector<Product> &products)
+{
+    ifstream file(path);
+
+    if (!file.is_open())
+    {
+        cerr << "Error: Cannot open file " << path << endl;
+        return false;
+    }
+
+    string line;
+
+    if (!getline(file, line))
+        return true;
+
+    int lineNum = 1;
+
+    while (getline(file, line))
+    {
+        lineNum++;
+
+        if (line.empty() || line == "\r")
+            continue;
+
+        vector<string> cols = splitCsvLine(line);
+
+        if (cols.size() != 6 || cols[0].empty())
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid column count or empty product_id"
+                 << endl;
+            continue;
+        }
+
+        if (productExists(products, cols[0]))
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Duplicate product_id " << cols[0] << endl;
+            continue;
+        }
+
+        try
+        {
+            double price = stod(cols[4]);
+            double rating = stod(cols[5]);
+
+            if (price < 0.0 || rating < 0.0)
+            {
+                cerr << "Warning (" << path << ":" << lineNum
+                     << "): Negative price or rating" << endl;
+                continue;
+            }
+
+            products.push_back(Product{
+                cols[0], cols[1], cols[2],
+                cols[3], price, rating});
+        }
+        catch (...)
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid numeric format" << endl;
+        }
+    }
+
+    return true;
+}
+
+bool loadSalesHistory(
+    const string &path,
+    const vector<Product> &products,
+    vector<SalesRecord> &sales)
+{
+    ifstream file(path);
+
+    if (!file.is_open())
+    {
+        cerr << "Error: Cannot open file " << path << endl;
+        return false;
+    }
+
+    string line;
+
+    if (!getline(file, line))
+        return true;
+
+    int lineNum = 1;
+
+    while (getline(file, line))
+    {
+        lineNum++;
+
+        if (line.empty() || line == "\r")
+            continue;
+
+        vector<string> cols = splitCsvLine(line);
+
+        if (cols.size() != 4)
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid column count" << endl;
+            continue;
+        }
+
+        string date = cols[0];
+        string storeId = cols[1];
+        string productId = cols[2];
+
+        if (!isValidDate(date))
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid date " << date << endl;
+            continue;
+        }
+
+        if (storeId.empty() ||
+            !productExists(products, productId))
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Unknown product_id " << productId << endl;
+            continue;
+        }
+
+        if (isDuplicateSale(
+                sales, date, storeId, productId))
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Duplicate key (" << date << ", "
+                 << storeId << ", " << productId << ")"
+                 << endl;
+            continue;
+        }
+
+        try
+        {
+            int units = stoi(cols[3]);
+
+            if (units < 0)
+            {
+                cerr << "Warning (" << path << ":" << lineNum
+                     << "): Negative units_sold" << endl;
+                continue;
+            }
+
+            sales.push_back(SalesRecord{
+                date, storeId, productId, units});
+        }
+        catch (...)
+        {
+            cerr << "Warning (" << path << ":" << lineNum
+                 << "): Invalid units_sold format" << endl;
+        }
+    }
+
+    return true;
+}
+
+// ==========================================
+// TASK T03: Core Replenishment Logic
+// ==========================================
+
+// ==========================================
+// TASK T04: Load Inventory & Store Layout
+// ==========================================
+
+// ==========================================
+// TASK T05: Pick List & Warehouse Distance
+// ==========================================
+
 int main(int argc, char *argv[])
 {
     if (argc < 2)
     {
-        cerr << "Usage: p7 <data_folder> [store_id] [pick_list]" << endl;
+        cerr << "Usage: p7 <data_folder> [store_id] [pick_list]"
+             << endl;
         return 1;
     }
 
-    string dataFolder = argv[1];
-    string storeId = (argc >= 3) ? argv[2] : "S001";
-    string pickListStr = (argc >= 4) ? argv[3] : "P005,P001,P008";
+    string dataDir = argv[1];
 
-    cout << "Data folder: " << dataFolder << endl;
-    cout << "Store ID: " << storeId << endl;
-    cout << "Pick list: " << pickListStr << endl;
+    string storeId =
+        (argc >= 3) ? argv[2] : "S001";
+
+    string pickListStr =
+        (argc >= 4) ? argv[3] : "P005,P001,P008";
+
+    vector<Product> products;
+    vector<SalesRecord> sales;
+
+    if (!loadProducts(
+            dataDir + "/products.csv", products))
+        return 1;
+
+    if (!loadSalesHistory(
+            dataDir + "/sales_history.csv", products, sales))
+        return 1;
+
+    cout << "Loaded products: " << products.size()
+         << ", sales records: " << sales.size() << endl;
 
     return 0;
 }
