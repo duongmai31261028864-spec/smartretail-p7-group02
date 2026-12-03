@@ -41,4 +41,4 @@ END FUNCTION
 FUNCTION stepsBetween(aisleA, posA, aisleB, posB)
     RETURN abs(aisleA - aisleB) * 10 + abs(posA - posB)
 END FUNCTION
-```
+```0
