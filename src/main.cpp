@@ -496,6 +496,90 @@ int stepsBetween(int aisleA, int posA, int aisleB, int posB) {
     return abs(aisleA - aisleB) * 10 + abs(posA - posB);
 }
 
+// ==========================================
+// TASK T07: Recursive Shelf Search & Route
+// ==========================================
+
+// Recursive Binary Search by product_id
+int binarySearchShelf(
+    const vector<Shelf>& shelves,
+    const string& productId,
+    int left,
+    int right)
+{
+    if (left > right)
+    {
+        return -1;
+    }
+
+    int mid = left + (right - left) / 2;
+
+    if (shelves[mid].productId == productId)
+    {
+        return mid;
+    }
+
+    if (shelves[mid].productId < productId)
+    {
+        return binarySearchShelf(
+            shelves, productId, mid + 1, right);
+    }
+
+    return binarySearchShelf(
+        shelves, productId, left, mid - 1);
+}
+
+// Find a shelf by product_id
+bool findShelf(
+    const vector<Shelf>& shelves,
+    const string& productId,
+    Shelf& result)
+{
+    int index = binarySearchShelf(
+        shelves, productId, 0,
+        static_cast<int>(shelves.size()) - 1);
+
+    if (index == -1)
+    {
+        return false;
+    }
+
+    result = shelves[index];
+    return true;
+}
+
+// Calculate total route length from ENTRANCE
+int routeLength(
+    const vector<string>& pickList,
+    const vector<Shelf>& shelves)
+{
+    int totalDistance = 0;
+    int currentAisle = 0;
+    int currentPosition = 0;
+
+    for (const string& productId : pickList)
+    {
+        Shelf shelf;
+
+        if (!findShelf(shelves, productId, shelf))
+        {
+            continue;
+        }
+
+        totalDistance += stepsBetween(
+            currentAisle,
+            currentPosition,
+            shelf.aisle,
+            shelf.position
+        );
+
+        currentAisle = shelf.aisle;
+        currentPosition = shelf.position;
+    }
+
+    return totalDistance;
+}
+
 int main(int argc, char *argv[])
 {
     if (argc < 2)
