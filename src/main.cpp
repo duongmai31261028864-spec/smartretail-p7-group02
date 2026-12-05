@@ -1,13 +1,9 @@
-
 #include <iostream>
 #include <fstream>
 #include <sstream>
 #include <vector>
 #include <string>
-
-
 #include <cstdlib>
-
 #include <cmath>
 #include <iomanip>
 
@@ -475,11 +471,6 @@ vector<string> parsePickList(const string& rawList) {
     stringstream ss(rawList);
     string token;
 
-
-
-
-
-
     while (getline(ss, token, ',')) {
         size_t start = token.find_first_not_of(" \t\r\n");
         size_t end = token.find_last_not_of(" \t\r\n");
@@ -496,25 +487,137 @@ int stepsBetween(int aisleA, int posA, int aisleB, int posB) {
     return abs(aisleA - aisleB) * 10 + abs(posA - posB);
 }
 
+// ==========================================
+// TASK T06: Sort & Print Replenishment Plan
+// Author: duongmai31261028864-spec
+// ==========================================
+int statusPriority(const string& status) {
+    if (status == "STOCKOUT") return 1;
+    if (status == "URGENT") return 2;
+    if (status == "REORDER NOW") return 3;
+    return 4; // "OK"
+}
+
+bool comesBefore(const ReplenishmentPlan& a, const ReplenishmentPlan& b) {
+    int prioA = statusPriority(a.status);
+    int prioB = statusPriority(b.status);
+    if (prioA != prioB) {
+        return prioA < prioB;
+    }
+    if (a.hasInfiniteCover != b.hasInfiniteCover) {
+        return !a.hasInfiniteCover; // Finite cover comes before inf
+    }
+    if (!a.hasInfiniteCover && !b.hasInfiniteCover) {
+        if (abs(a.coverDays - b.coverDays) > 1e-9) {
+            return a.coverDays < b.coverDays;
+        }
+    }
+    return a.productId < b.productId;
+}
+
+void sortPlan(vector<ReplenishmentPlan>& plans) {
+    int n = static_cast<int>(plans.size());
+    for (int i = 0; i < n - 1; ++i) {
+        int minIdx = i;
+        for (int j = i + 1; j < n; ++j) {
+            if (comesBefore(plans[j], plans[minIdx])) {
+                minIdx = j;
+            }
+        }
+        if (minIdx != i) {
+            ReplenishmentPlan temp = plans[i];
+            plans[i] = plans[minIdx];
+            plans[minIdx] = temp;
+        }
+    }
+}
+
+void printPlan(const string& storeId, const string& methodLabel,
+               const vector<ReplenishmentPlan>& plans,
+               const vector<string>& noHistoryIds) {
+    cout << "REPLENISHMENT PLAN " << storeId << " (forecast: " << methodLabel << ")" << endl;
+    cout << "lead_time=3 safety_days=2 review_period=7" << endl;
+    cout << left << setw(8) << "Prod"
+         << right << setw(8) << "AvgDay"
+         << setw(8) << "Stock"
+         << setw(8) << "ROP"
+         << setw(8) << "Cover"
+         << "  " << left << setw(13) << "Status"
+         << right << setw(6) << "Order" << endl;
+
+    int productsToOrder = 0;
+    int totalUnits = 0;
+    vector<ReplenishmentPlan> urgentItems;
+
+    cout << fixed << setprecision(1);
+    for (size_t i = 0; i < plans.size(); ++i) {
+        const ReplenishmentPlan& p = plans[i];
+        string coverStr = "inf";
+        if (!p.hasInfiniteCover) {
+            ostringstream oss;
+            oss << fixed << setprecision(1) << p.coverDays << "d";
+            coverStr = oss.str();
+        }
+
+        cout << left << setw(8) << p.productId
+             << right << setw(8) << p.avgDailyDemand
+             << setw(8) << p.stock
+             << setw(8) << p.rop
+             << setw(8) << coverStr
+             << "  " << left << setw(13) << p.status
+             << right << setw(6) << p.orderQty << endl;
+
+        if (p.orderQty > 0) {
+            productsToOrder++;
+            totalUnits += p.orderQty;
+        }
+        if (p.status == "STOCKOUT" || p.status == "URGENT") {
+            urgentItems.push_back(p);
+        }
+    }
+
+    cout << "No sales history (no forecast):";
+    if (noHistoryIds.empty()) {
+        cout << " None";
+    } else {
+        for (size_t i = 0; i < noHistoryIds.size(); ++i) {
+            cout << " " << noHistoryIds[i];
+        }
+    }
+    cout << endl;
+
+    cout << "Products to order: " << productsToOrder
+         << " (" << totalUnits << " units)" << endl;
+
+    if (!urgentItems.empty()) {
+        cout << "Handle first:";
+        for (size_t i = 0; i < urgentItems.size(); ++i) {
+            cout << " " << urgentItems[i].productId;
+            if (urgentItems[i].status == "STOCKOUT") {
+                cout << " (out of stock)";
+            } else {
+                cout << " (" << fixed << setprecision(1)
+                     << urgentItems[i].coverDays << " days left)";
+            }
+        }
+        cout << endl;
+    }
+}
+
 int main(int argc, char *argv[])
 {
     if (argc < 2)
     {
         cerr << "Usage: p7 <data_folder> [store_id] [pick_list]"
              << endl;
-
         return 1;
     }
 
     string dataDir = argv[1];
+    string storeId = (argc >= 3) ? argv[2] : "S001";
+    string pickListStr = (argc >= 4) ? argv[3] : "P005,P001,P008";
 
-    string storeId =
-        (argc >= 3) ? argv[2] : "S001";
-
-    string pickListStr =
-        (argc >= 4) ? argv[3] : "P005,P001,P008";
-
-   vector<Product> products;
+    vector<Product> products;
     vector<SalesRecord> sales;
     vector<InventoryItem> inventory;
     vector<Shelf> shelves;
@@ -524,8 +627,7 @@ int main(int argc, char *argv[])
     if (!loadInventory(dataDir + "/inventory.csv", products, inventory)) return 1;
     if (!loadStoreLayout(dataDir + "/store_layout.csv", products, shelves)) return 1;
 
-    
-        vector<string> pickList = parsePickList(pickListStr);
+    vector<string> pickList = parsePickList(pickListStr);
 
     cout << "Loaded products: " << products.size()
          << ", sales records: " << sales.size()
