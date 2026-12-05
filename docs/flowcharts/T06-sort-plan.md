@@ -1,4 +1,4 @@
-=# T06 Pseudocode: `comesBefore()`, `sortPlan()` & `printPlan()`
+# T06 Pseudocode: `comesBefore()`, `sortPlan()` & `printPlan()`
 
 ![Flowchart T06](T06-sort-plan.drawio.png)
 
