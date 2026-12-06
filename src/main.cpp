@@ -640,6 +640,7 @@ int main(int argc, char *argv[])
     if (!loadSalesHistory(dataDir + "/sales_history.csv", products, sales)) return 1;
     if (!loadInventory(dataDir + "/inventory.csv", products, inventory)) return 1;
     if (!loadStoreLayout(dataDir + "/store_layout.csv", products, shelves)) return 1;
+        sortShelvesById(shelves);
 
     
         vector<string> pickList = parsePickList(pickListStr);
