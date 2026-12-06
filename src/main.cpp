@@ -520,7 +520,72 @@ int stepsBetween(int aisleA, int posA, int aisleB, int posB)
 {
     return abs(aisleA - aisleB) * 10 + abs(posA - posB);
 }
+// ============================================================
+// TASK T03 (Part 2): Demand & Order Metrics
+// Author: tthu53479-beep (integrated for M3)
+// ============================================================
 
+double dailyDemand(const vector<SalesRecord>& sales,
+                   const string& storeId,
+                   const string& productId,
+                   bool& hasSalesHistory) {
+    vector<SalesRecord> matched;
+    for (size_t i = 0; i < sales.size(); ++i) {
+        if (sales[i].storeId == storeId && sales[i].productId == productId) {
+            matched.push_back(sales[i]);
+        }
+    }
+
+    if (matched.empty()) {
+        hasSalesHistory = false;
+        return 0.0;
+    }
+
+    hasSalesHistory = true;
+
+    // Selection Sort by date descending (most recent first)
+    for (size_t i = 0; i < matched.size(); ++i) {
+        size_t maxIdx = i;
+        for (size_t j = i + 1; j < matched.size(); ++j) {
+            if (matched[j].date > matched[maxIdx].date) {
+                maxIdx = j;
+            }
+        }
+        if (maxIdx != i) {
+            SalesRecord tmp = matched[i];
+            matched[i] = matched[maxIdx];
+            matched[maxIdx] = tmp;
+        }
+    }
+
+    size_t count = matched.size() < 7 ? matched.size() : 7;
+    double totalUnits = 0.0;
+    for (size_t i = 0; i < count; ++i) {
+        totalUnits += static_cast<double>(matched[i].unitsSold);
+    }
+
+    return totalUnits / static_cast<double>(count);
+}
+
+double reorderPoint(double avgDailyDemand, int leadTime = 3, int safetyDays = 2) {
+    return avgDailyDemand * static_cast<double>(leadTime + safetyDays);
+}
+
+int orderQuantity(int stock, double avgDailyDemand, double rop, int reviewPeriod = 7) {
+    if (avgDailyDemand <= 0.0) {
+        return 0;
+    }
+    string status = replStatus(stock, rop);
+    if (status == "OK") {
+        return 0;
+    }
+    double targetLevel = rop + avgDailyDemand * static_cast<double>(reviewPeriod);
+    double rawQty = targetLevel - static_cast<double>(stock);
+    if (rawQty <= 0.0) {
+        return 0;
+    }
+    return static_cast<int>(ceil(rawQty));
+}
 // ==========================================
 // TASK T06: Sort & Print Replenishment Plan
 // Author: duongmai31261028864-spec
@@ -745,6 +810,40 @@ int routeLength(
     }
 
     return totalDistance;
+
+}
+
+// ==========================================
+// TASK T09: Stock & Shelf Utilities
+// Author: AnnnieYang
+// ==========================================
+void sortShelvesById(vector<Shelf>& shelves) {
+    size_t n = shelves.size();
+    for (size_t i = 0; i + 1 < n; ++i) {
+        size_t minIdx = i;
+        for (size_t j = i + 1; j < n; ++j) {
+            if (shelves[j].productId < shelves[minIdx].productId) {
+                minIdx = j;
+            }
+        }
+        if (minIdx != i) {
+            Shelf temp = shelves[i];
+            shelves[i] = shelves[minIdx];
+            shelves[minIdx] = temp;
+        }
+    }
+}
+
+int getStockByProduct(const vector<InventoryItem>& inventory,
+                      const string& storeId,
+                      const string& productId) {
+    for (size_t i = 0; i < inventory.size(); ++i) {
+        if (inventory[i].storeId == storeId &&
+            inventory[i].productId == productId) {
+            return inventory[i].stock;
+        }
+    }
+    return 0;
 }
 
 int main(int argc, char *argv[])
@@ -765,14 +864,11 @@ int main(int argc, char *argv[])
     vector<InventoryItem> inventory;
     vector<Shelf> shelves;
 
-    if (!loadProducts(dataDir + "/products.csv", products))
-        return 1;
-    if (!loadSalesHistory(dataDir + "/sales_history.csv", products, sales))
-        return 1;
-    if (!loadInventory(dataDir + "/inventory.csv", products, inventory))
-        return 1;
-    if (!loadStoreLayout(dataDir + "/store_layout.csv", products, shelves))
-        return 1;
+    if (!loadProducts(dataDir + "/products.csv", products)) return 1;
+    if (!loadSalesHistory(dataDir + "/sales_history.csv", products, sales)) return 1;
+    if (!loadInventory(dataDir + "/inventory.csv", products, inventory)) return 1;
+    if (!loadStoreLayout(dataDir + "/store_layout.csv", products, shelves)) return 1;
+        sortShelvesById(shelves);
 
     vector<string> pickList = parsePickList(pickListStr);
 
