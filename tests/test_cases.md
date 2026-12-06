@@ -1,0 +1,18 @@
+# Test Cases — SmartRetail P7 (Group 02)
+
+Build command verified with zero warnings:
+```bash
+g++ -std=c++17 -Wall -Wextra src/main.cpp -o bin/p7
+```
+
+## Summary of Test Scenarios (`TC01` – `TC07`)
+
+| Test ID | Scenario | Input | Expected Output | Actual Output | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC01** | Standard sample dataset execution (`data/sample`) | Run `./bin/p7 data/sample` with full valid CSV files (`products.csv`, `sales_history.csv`, `inventory.csv`, `store_layout.csv`). | Loads all products, sales records, inventory items, and shelves without errors; parses pick list cleanly and returns exit code `0`. | Program loaded all sample CSV datasets without errors and printed exact loaded counts with exit code `0`. | PASS |
+| **TC02** | Stockout & Urgent priority sorting (`T06`) | Products with `stock == 0` (`STOCKOUT`), `stock < rop / 2.0` (`URGENT`), `stock <= rop` (`REORDER NOW`), and `stock > rop` (`OK`), including tie-breakers on `coverDays` and `productId`. | `STOCKOUT` items appear first, followed by `URGENT`, `REORDER NOW`, and `OK`. Items sharing the same status sort by ascending `coverDays` (finite before `inf`), then ascending `productId`. | Verified exact priority order `STOCKOUT -> URGENT -> REORDER NOW -> OK` with ascending cover days and lexicographical `productId` tie-breaking. | PASS |
+| **TC03** | Zero demand / No sales history (`inf` cover) | Product present in `products.csv` with `stock > 0` and zero recorded sales in `sales_history.csv` (`avgDailyDemand == 0.0`). | `coverDays` prints as `inf`, status is `OK`, `orderQty` is `0`, item sorts after finite cover items in `OK`, and `productId` appears in the no-sales-history list. | Printed `inf` for `coverDays`, status `OK`, `orderQty = 0`, and listed the product ID under `No sales history (no forecast)`. | PASS |
+| **TC04** | Replenishment status classification (`T03`) | Evaluate `replStatus(stock, rop)` across boundary values: `stock = 0`, `stock < rop / 2.0`, `stock == rop`, and `stock > rop`. | Returns `"STOCKOUT"` when `stock == 0`, `"URGENT"` when `0 < stock < rop / 2.0`, `"REORDER NOW"` when `rop / 2.0 <= stock <= rop`, and `"OK"` when `stock > rop`. | Verified all four status thresholds match specification boundaries accurately. | PASS |
+| **TC05** | Pick list parsing & Manhattan step distance (`T05`) | Raw pick list string `"P005, P001 , P008"` and shelf coordinates `(aisleA, posA)` vs. `(aisleB, posB)`. | `parsePickList()` trims whitespace and returns `["P005", "P001", "P008"]`; `stepsBetween()` computes `abs(aisleA - aisleB) * 10 + abs(posA - posB)`. | Trimmed tokens cleanly and calculated exact Manhattan warehouse step distances. | PASS |
+| **TC06** | Recursive binary search & warehouse picking route (`T07`) | Pick list containing products mapped in `store_layout.csv` plus an unmapped product ID after sorting shelves with `sortShelvesById()`. | `binarySearchShelf()` locates mapped products recursively in $O(\log n)$, skips unmapped products safely, and `routeLength()` computes total steps starting from `ENTRANCE (0, 0)`. | Recursive search found all mapped shelves, skipped missing mappings safely, and summed total route distance from `(0, 0)`. | PASS |
+| **TC07** | Invalid / missing input files & malformed CSV rows | Run `./bin/p7 nonexistent_folder` and test CSV files containing negative stock/units, invalid dates, or duplicate keys. | Missing required files print an error message to `stderr` and exit with code `1` without crashing; malformed or duplicate rows emit warnings and are skipped. | Handled missing directory gracefully with non-zero exit status and skipped invalid CSV rows without crashes. | PASS |
