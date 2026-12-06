@@ -580,6 +580,39 @@ int routeLength(
     return totalDistance;
 }
 
+// ==========================================
+// TASK T09: Stock & Shelf Utilities
+// Author: AnnnieYang
+// ==========================================
+void sortShelvesById(vector<Shelf>& shelves) {
+    size_t n = shelves.size();
+    for (size_t i = 0; i + 1 < n; ++i) {
+        size_t minIdx = i;
+        for (size_t j = i + 1; j < n; ++j) {
+            if (shelves[j].productId < shelves[minIdx].productId) {
+                minIdx = j;
+            }
+        }
+        if (minIdx != i) {
+            Shelf temp = shelves[i];
+            shelves[i] = shelves[minIdx];
+            shelves[minIdx] = temp;
+        }
+    }
+}
+
+int getStockByProduct(const vector<InventoryItem>& inventory,
+                      const string& storeId,
+                      const string& productId) {
+    for (size_t i = 0; i < inventory.size(); ++i) {
+        if (inventory[i].storeId == storeId &&
+            inventory[i].productId == productId) {
+            return inventory[i].stock;
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char *argv[])
 {
     if (argc < 2)
