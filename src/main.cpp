@@ -486,7 +486,72 @@ vector<string> parsePickList(const string& rawList) {
 int stepsBetween(int aisleA, int posA, int aisleB, int posB) {
     return abs(aisleA - aisleB) * 10 + abs(posA - posB);
 }
+// ============================================================
+// TASK T03 (Part 2): Demand & Order Metrics
+// Author: tthu53479-beep (integrated for M3)
+// ============================================================
 
+double dailyDemand(const vector<SalesRecord>& sales,
+                   const string& storeId,
+                   const string& productId,
+                   bool& hasSalesHistory) {
+    vector<SalesRecord> matched;
+    for (size_t i = 0; i < sales.size(); ++i) {
+        if (sales[i].storeId == storeId && sales[i].productId == productId) {
+            matched.push_back(sales[i]);
+        }
+    }
+
+    if (matched.empty()) {
+        hasSalesHistory = false;
+        return 0.0;
+    }
+
+    hasSalesHistory = true;
+
+    // Selection Sort by date descending (most recent first)
+    for (size_t i = 0; i < matched.size(); ++i) {
+        size_t maxIdx = i;
+        for (size_t j = i + 1; j < matched.size(); ++j) {
+            if (matched[j].date > matched[maxIdx].date) {
+                maxIdx = j;
+            }
+        }
+        if (maxIdx != i) {
+            SalesRecord tmp = matched[i];
+            matched[i] = matched[maxIdx];
+            matched[maxIdx] = tmp;
+        }
+    }
+
+    size_t count = matched.size() < 7 ? matched.size() : 7;
+    double totalUnits = 0.0;
+    for (size_t i = 0; i < count; ++i) {
+        totalUnits += static_cast<double>(matched[i].unitsSold);
+    }
+
+    return totalUnits / static_cast<double>(count);
+}
+
+double reorderPoint(double avgDailyDemand, int leadTime = 3, int safetyDays = 2) {
+    return avgDailyDemand * static_cast<double>(leadTime + safetyDays);
+}
+
+int orderQuantity(int stock, double avgDailyDemand, double rop, int reviewPeriod = 7) {
+    if (avgDailyDemand <= 0.0) {
+        return 0;
+    }
+    string status = replStatus(stock, rop);
+    if (status == "OK") {
+        return 0;
+    }
+    double targetLevel = rop + avgDailyDemand * static_cast<double>(reviewPeriod);
+    double rawQty = targetLevel - static_cast<double>(stock);
+    if (rawQty <= 0.0) {
+        return 0;
+    }
+    return static_cast<int>(ceil(rawQty));
+}
 // ==========================================
 // TASK T06: Sort & Print Replenishment Plan
 // Author: duongmai31261028864-spec
