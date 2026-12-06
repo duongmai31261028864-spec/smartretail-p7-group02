@@ -488,7 +488,6 @@ int stepsBetween(int aisleA, int posA, int aisleB, int posB) {
 }
 
 // ==========================================
-<<<<<<< HEAD
 // TASK T06: Sort & Print Replenishment Plan
 // Author: duongmai31261028864-spec
 // ==========================================
@@ -603,7 +602,8 @@ void printPlan(const string& storeId, const string& methodLabel,
         }
         cout << endl;
     }
-=======
+  }
+
 // TASK T07: Recursive Shelf Search & Route
 // ==========================================
 
@@ -685,7 +685,7 @@ int routeLength(
     }
 
     return totalDistance;
->>>>>>> origin/main
+
 }
 
 // ==========================================
