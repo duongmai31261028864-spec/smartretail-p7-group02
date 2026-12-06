@@ -340,55 +340,73 @@ bool loadSalesHistory(
 // ==========================================
 // TASK T04: Load Inventory & Store Layout
 // ==========================================
-bool isDuplicateInventory(const vector<InventoryItem>& inventory,
-                          const string& storeId, const string& productId) {
-    for (size_t i = 0; i < inventory.size(); ++i) {
-        if (inventory[i].storeId == storeId && inventory[i].productId == productId) {
+bool isDuplicateInventory(const vector<InventoryItem> &inventory,
+                          const string &storeId, const string &productId)
+{
+    for (size_t i = 0; i < inventory.size(); ++i)
+    {
+        if (inventory[i].storeId == storeId && inventory[i].productId == productId)
+        {
             return true;
         }
     }
     return false;
 }
 
-bool isDuplicateShelf(const vector<Shelf>& shelves, const string& productId) {
-    for (size_t i = 0; i < shelves.size(); ++i) {
-        if (shelves[i].productId == productId) {
+bool isDuplicateShelf(const vector<Shelf> &shelves, const string &productId)
+{
+    for (size_t i = 0; i < shelves.size(); ++i)
+    {
+        if (shelves[i].productId == productId)
+        {
             return true;
         }
     }
     return false;
 }
 
-bool parseStrictIntT04(const string& str, int& outVal) {
-    if (str.empty()) return false;
-    try {
+bool parseStrictIntT04(const string &str, int &outVal)
+{
+    if (str.empty())
+        return false;
+    try
+    {
         size_t pos = 0;
         int val = stoi(str, &pos);
-        if (pos != str.size()) return false;
+        if (pos != str.size())
+            return false;
         outVal = val;
         return true;
-    } catch (...) {
+    }
+    catch (...)
+    {
         return false;
     }
 }
 
-bool loadInventory(const string& path, const vector<Product>& products, vector<InventoryItem>& inventory) {
+bool loadInventory(const string &path, const vector<Product> &products, vector<InventoryItem> &inventory)
+{
     ifstream file(path);
-    if (!file.is_open()) {
+    if (!file.is_open())
+    {
         cerr << "Error: Cannot open file " << path << endl;
         return false;
     }
 
     string line;
-    if (!getline(file, line)) return true;
+    if (!getline(file, line))
+        return true;
 
     int lineNum = 1;
-    while (getline(file, line)) {
+    while (getline(file, line))
+    {
         lineNum++;
-        if (line.empty() || line == "\r") continue;
+        if (line.empty() || line == "\r")
+            continue;
 
         vector<string> cols = splitCsvLine(line);
-        if (cols.size() != 3) {
+        if (cols.size() != 3)
+        {
             cerr << "Warning (" << path << ":" << lineNum << "): Invalid column count" << endl;
             continue;
         }
@@ -397,17 +415,20 @@ bool loadInventory(const string& path, const vector<Product>& products, vector<I
         string productId = cols[1];
         string stockStr = cols[2];
 
-        if (storeId.empty() || !productExists(products, productId)) {
+        if (storeId.empty() || !productExists(products, productId))
+        {
             cerr << "Warning (" << path << ":" << lineNum << "): Invalid store_id or unknown product_id " << productId << endl;
             continue;
         }
-        if (isDuplicateInventory(inventory, storeId, productId)) {
+        if (isDuplicateInventory(inventory, storeId, productId))
+        {
             cerr << "Warning (" << path << ":" << lineNum << "): Duplicate key (" << storeId << ", " << productId << ")" << endl;
             continue;
         }
 
         int stock = 0;
-        if (!parseStrictIntT04(stockStr, stock) || stock < 0) {
+        if (!parseStrictIntT04(stockStr, stock) || stock < 0)
+        {
             cerr << "Warning (" << path << ":" << lineNum << "): Invalid or negative stock" << endl;
             continue;
         }
@@ -417,23 +438,29 @@ bool loadInventory(const string& path, const vector<Product>& products, vector<I
     return true;
 }
 
-bool loadStoreLayout(const string& path, const vector<Product>& products, vector<Shelf>& shelves) {
+bool loadStoreLayout(const string &path, const vector<Product> &products, vector<Shelf> &shelves)
+{
     ifstream file(path);
-    if (!file.is_open()) {
+    if (!file.is_open())
+    {
         cerr << "Error: Cannot open file " << path << endl;
         return false;
     }
 
     string line;
-    if (!getline(file, line)) return true;
+    if (!getline(file, line))
+        return true;
 
     int lineNum = 1;
-    while (getline(file, line)) {
+    while (getline(file, line))
+    {
         lineNum++;
-        if (line.empty() || line == "\r") continue;
+        if (line.empty() || line == "\r")
+            continue;
 
         vector<string> cols = splitCsvLine(line);
-        if (cols.size() != 3) {
+        if (cols.size() != 3)
+        {
             cerr << "Warning (" << path << ":" << lineNum << "): Invalid column count" << endl;
             continue;
         }
@@ -442,18 +469,21 @@ bool loadStoreLayout(const string& path, const vector<Product>& products, vector
         string aisleStr = cols[1];
         string posStr = cols[2];
 
-        if (!productExists(products, productId)) {
+        if (!productExists(products, productId))
+        {
             cerr << "Warning (" << path << ":" << lineNum << "): Unknown product_id " << productId << endl;
             continue;
         }
-        if (isDuplicateShelf(shelves, productId)) {
+        if (isDuplicateShelf(shelves, productId))
+        {
             cerr << "Warning (" << path << ":" << lineNum << "): Duplicate product_id " << productId << endl;
             continue;
         }
 
         int aisle = 0;
         int position = 0;
-        if (!parseStrictIntT04(aisleStr, aisle) || !parseStrictIntT04(posStr, position) || aisle < 1 || position < 1) {
+        if (!parseStrictIntT04(aisleStr, aisle) || !parseStrictIntT04(posStr, position) || aisle < 1 || position < 1)
+        {
             cerr << "Warning (" << path << ":" << lineNum << "): Invalid aisle or position" << endl;
             continue;
         }
@@ -466,16 +496,19 @@ bool loadStoreLayout(const string& path, const vector<Product>& products, vector
 // ==========================================
 // TASK T05: Pick List & Warehouse Distance
 // ==========================================
-vector<string> parsePickList(const string& rawList) {
+vector<string> parsePickList(const string &rawList)
+{
     vector<string> items;
     stringstream ss(rawList);
     string token;
 
-    while (getline(ss, token, ',')) {
+    while (getline(ss, token, ','))
+    {
         size_t start = token.find_first_not_of(" \t\r\n");
         size_t end = token.find_last_not_of(" \t\r\n");
 
-        if (start != string::npos && end != string::npos) {
+        if (start != string::npos && end != string::npos)
+        {
             items.push_back(token.substr(start, end - start + 1));
         }
     }
@@ -483,7 +516,8 @@ vector<string> parsePickList(const string& rawList) {
     return items;
 }
 
-int stepsBetween(int aisleA, int posA, int aisleB, int posB) {
+int stepsBetween(int aisleA, int posA, int aisleB, int posB)
+{
     return abs(aisleA - aisleB) * 10 + abs(posA - posB);
 }
 // ============================================================
@@ -556,40 +590,54 @@ int orderQuantity(int stock, double avgDailyDemand, double rop, int reviewPeriod
 // TASK T06: Sort & Print Replenishment Plan
 // Author: duongmai31261028864-spec
 // ==========================================
-int statusPriority(const string& status) {
-    if (status == "STOCKOUT") return 1;
-    if (status == "URGENT") return 2;
-    if (status == "REORDER NOW") return 3;
+int statusPriority(const string &status)
+{
+    if (status == "STOCKOUT")
+        return 1;
+    if (status == "URGENT")
+        return 2;
+    if (status == "REORDER NOW")
+        return 3;
     return 4; // "OK"
 }
 
-bool comesBefore(const ReplenishmentPlan& a, const ReplenishmentPlan& b) {
+bool comesBefore(const ReplenishmentPlan &a, const ReplenishmentPlan &b)
+{
     int prioA = statusPriority(a.status);
     int prioB = statusPriority(b.status);
-    if (prioA != prioB) {
+    if (prioA != prioB)
+    {
         return prioA < prioB;
     }
-    if (a.hasInfiniteCover != b.hasInfiniteCover) {
+    if (a.hasInfiniteCover != b.hasInfiniteCover)
+    {
         return !a.hasInfiniteCover; // Finite cover comes before inf
     }
-    if (!a.hasInfiniteCover && !b.hasInfiniteCover) {
-        if (abs(a.coverDays - b.coverDays) > 1e-9) {
+    if (!a.hasInfiniteCover && !b.hasInfiniteCover)
+    {
+        if (abs(a.coverDays - b.coverDays) > 1e-9)
+        {
             return a.coverDays < b.coverDays;
         }
     }
     return a.productId < b.productId;
 }
 
-void sortPlan(vector<ReplenishmentPlan>& plans) {
+void sortPlan(vector<ReplenishmentPlan> &plans)
+{
     int n = static_cast<int>(plans.size());
-    for (int i = 0; i < n - 1; ++i) {
+    for (int i = 0; i < n - 1; ++i)
+    {
         int minIdx = i;
-        for (int j = i + 1; j < n; ++j) {
-            if (comesBefore(plans[j], plans[minIdx])) {
+        for (int j = i + 1; j < n; ++j)
+        {
+            if (comesBefore(plans[j], plans[minIdx]))
+            {
                 minIdx = j;
             }
         }
-        if (minIdx != i) {
+        if (minIdx != i)
+        {
             ReplenishmentPlan temp = plans[i];
             plans[i] = plans[minIdx];
             plans[minIdx] = temp;
@@ -597,9 +645,10 @@ void sortPlan(vector<ReplenishmentPlan>& plans) {
     }
 }
 
-void printPlan(const string& storeId, const string& methodLabel,
-               const vector<ReplenishmentPlan>& plans,
-               const vector<string>& noHistoryIds) {
+void printPlan(const string &storeId, const string &methodLabel,
+               const vector<ReplenishmentPlan> &plans,
+               const vector<string> &noHistoryIds)
+{
     cout << "REPLENISHMENT PLAN " << storeId << " (forecast: " << methodLabel << ")" << endl;
     cout << "lead_time=3 safety_days=2 review_period=7" << endl;
     cout << left << setw(8) << "Prod"
@@ -615,10 +664,12 @@ void printPlan(const string& storeId, const string& methodLabel,
     vector<ReplenishmentPlan> urgentItems;
 
     cout << fixed << setprecision(1);
-    for (size_t i = 0; i < plans.size(); ++i) {
-        const ReplenishmentPlan& p = plans[i];
+    for (size_t i = 0; i < plans.size(); ++i)
+    {
+        const ReplenishmentPlan &p = plans[i];
         string coverStr = "inf";
-        if (!p.hasInfiniteCover) {
+        if (!p.hasInfiniteCover)
+        {
             ostringstream oss;
             oss << fixed << setprecision(1) << p.coverDays << "d";
             coverStr = oss.str();
@@ -632,20 +683,26 @@ void printPlan(const string& storeId, const string& methodLabel,
              << "  " << left << setw(13) << p.status
              << right << setw(6) << p.orderQty << endl;
 
-        if (p.orderQty > 0) {
+        if (p.orderQty > 0)
+        {
             productsToOrder++;
             totalUnits += p.orderQty;
         }
-        if (p.status == "STOCKOUT" || p.status == "URGENT") {
+        if (p.status == "STOCKOUT" || p.status == "URGENT")
+        {
             urgentItems.push_back(p);
         }
     }
 
     cout << "No sales history (no forecast):";
-    if (noHistoryIds.empty()) {
+    if (noHistoryIds.empty())
+    {
         cout << " None";
-    } else {
-        for (size_t i = 0; i < noHistoryIds.size(); ++i) {
+    }
+    else
+    {
+        for (size_t i = 0; i < noHistoryIds.size(); ++i)
+        {
             cout << " " << noHistoryIds[i];
         }
     }
@@ -654,28 +711,32 @@ void printPlan(const string& storeId, const string& methodLabel,
     cout << "Products to order: " << productsToOrder
          << " (" << totalUnits << " units)" << endl;
 
-    if (!urgentItems.empty()) {
+    if (!urgentItems.empty())
+    {
         cout << "Handle first:";
-        for (size_t i = 0; i < urgentItems.size(); ++i) {
+        for (size_t i = 0; i < urgentItems.size(); ++i)
+        {
             cout << " " << urgentItems[i].productId;
-            if (urgentItems[i].status == "STOCKOUT") {
+            if (urgentItems[i].status == "STOCKOUT")
+            {
                 cout << " (out of stock)";
-            } else {
+            }
+            else
+            {
                 cout << " (" << fixed << setprecision(1)
                      << urgentItems[i].coverDays << " days left)";
             }
         }
         cout << endl;
     }
-  }
-
+}
 // TASK T07: Recursive Shelf Search & Route
 // ==========================================
 
 // Recursive Binary Search by product_id
 int binarySearchShelf(
-    const vector<Shelf>& shelves,
-    const string& productId,
+    const vector<Shelf> &shelves,
+    const string &productId,
     int left,
     int right)
 {
@@ -703,9 +764,9 @@ int binarySearchShelf(
 
 // Find a shelf by product_id
 bool findShelf(
-    const vector<Shelf>& shelves,
-    const string& productId,
-    Shelf& result)
+    const vector<Shelf> &shelves,
+    const string &productId,
+    Shelf &result)
 {
     int index = binarySearchShelf(
         shelves, productId, 0,
@@ -722,14 +783,14 @@ bool findShelf(
 
 // Calculate total route length from ENTRANCE
 int routeLength(
-    const vector<string>& pickList,
-    const vector<Shelf>& shelves)
+    const vector<string> &pickList,
+    const vector<Shelf> &shelves)
 {
     int totalDistance = 0;
     int currentAisle = 0;
     int currentPosition = 0;
 
-    for (const string& productId : pickList)
+    for (const string &productId : pickList)
     {
         Shelf shelf;
 
@@ -742,8 +803,7 @@ int routeLength(
             currentAisle,
             currentPosition,
             shelf.aisle,
-            shelf.position
-        );
+            shelf.position);
 
         currentAisle = shelf.aisle;
         currentPosition = shelf.position;
