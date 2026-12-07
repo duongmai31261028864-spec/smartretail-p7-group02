@@ -1,4 +1,4 @@
-#include <iostream>
+﻿#include <iostream>
 #include <fstream>
 #include <sstream>
 #include <vector>
@@ -868,15 +868,55 @@ int main(int argc, char *argv[])
     if (!loadSalesHistory(dataDir + "/sales_history.csv", products, sales)) return 1;
     if (!loadInventory(dataDir + "/inventory.csv", products, inventory)) return 1;
     if (!loadStoreLayout(dataDir + "/store_layout.csv", products, shelves)) return 1;
-        sortShelvesById(shelves);
+    sortShelvesById(shelves);
+
+    vector<ReplenishmentPlan> plans;
+    vector<string> noHistoryIds;
+
+    for (size_t i = 0; i < products.size(); ++i)
+    {
+        const string &pid = products[i].productId;
+        bool hasHistory = false;
+        double avgDemand = dailyDemand(sales, storeId, pid, hasHistory);
+        int stock = getStockByProduct(inventory, storeId, pid);
+        double rop = reorderPoint(avgDemand, 3, 2);
+        int qty = orderQuantity(stock, avgDemand, rop, 7);
+
+        ReplenishmentPlan plan;
+        plan.productId = pid;
+        plan.avgDailyDemand = avgDemand;
+        plan.stock = stock;
+        plan.rop = rop;
+
+        if (!hasHistory || avgDemand <= 0.0)
+        {
+            plan.hasInfiniteCover = true;
+            plan.coverDays = 0.0;
+            noHistoryIds.push_back(pid);
+        }
+        else
+        {
+            plan.hasInfiniteCover = false;
+            plan.coverDays = static_cast<double>(stock) / avgDemand;
+        }
+
+        plan.status = replStatus(stock, rop);
+        plan.orderQty = qty;
+        plans.push_back(plan);
+    }
+
+    sortPlan(plans);
+    printPlan(storeId, "moving_avg_7d", plans, noHistoryIds);
 
     vector<string> pickList = parsePickList(pickListStr);
-
-    cout << "Loaded products: " << products.size()
-         << ", sales records: " << sales.size()
-         << ", inventory items: " << inventory.size()
-         << ", shelves: " << shelves.size()
-         << ", pick list items: " << pickList.size() << endl;
+    cout << endl << "PICKING ROUTE " << storeId << endl;
+    cout << "Pick list (" << pickList.size() << " items):";
+    for (size_t i = 0; i < pickList.size(); ++i)
+    {
+        cout << " " << pickList[i];
+    }
+    cout << endl;
+    cout << "Total route distance: " << routeLength(pickList, shelves) << " steps" << endl;
 
     return 0;
 }
