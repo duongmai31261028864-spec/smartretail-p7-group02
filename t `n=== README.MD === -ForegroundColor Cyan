@@ -1,0 +1,20 @@
+[33mebd7d6e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Merge pull request #21 from duongmai31261028864-spec/feature/t12-system-architecture
+[33m1b1ea92[m Merge pull request #19 from duongmai31261028864-spec/feature/t14-route-extension
+[33m32ee655[m Merge branch 'main' into feature/t14-route-extension
+[33m32e7c4e[m Merge pull request #20 from duongmai31261028864-spec/docs/t11-test-actual
+[33mfb187ba[m Merge pull request #17 from duongmai31261028864-spec/feature/t08-main-pipeline
+[33m64d2db7[m[33m ([m[1;31morigin/feature/t08-main-pipeline[m[33m)[m Merge branch 'main' into feature/t08-main-pipeline
+[33m0d2308c[m Merge pull request #18 from duongmai31261028864-spec/feat/t03-demand-metrics
+[33mc235357[m[33m ([m[1;32mfeat/t03-t08-integration[m[33m)[m Merge pull request #16 from duongmai31261028864-spec/docs/t10-test-cases
+[33m390e0c8[m Merge pull request #15 from duongmai31261028864-spec/feature/t09-stock-shelf-utils
+[33m39e93a2[m Merge pull request #12 from duongmai31261028864-spec/docs/update-readme-table-ai
+[33m099ab4f[m Merge pull request #14 from duongmai31261028864-spec/feature/t06-sort-plan
+[33m9bf7155[m[33m ([m[1;31morigin/feature/t06-sort-plan[m[33m, [m[1;32mfeature/t06-sort-plan[m[33m)[m Resolve merge conflict with main in src/main.cpp
+[33m8360045[m Merge pull request #13 from duongmai31261028864-spec/feature/t07-route-search
+[33m0555e8b[m Merge pull request #6 from duongmai31261028864-spec/feature/t05-picking-distance
+[33m42b6a2a[m Merge remote feature branch into T05
+[33m41930b0[m Merge remote-tracking branch 'origin/main' into feature/t05-picking-distance
+[33m0c4276b[m Merge pull request #11 from duongmai31261028864-spec/feature/t04-load-inv-layout
+[33m7a5fc03[m[33m ([m[1;31morigin/feature/t04-load-inv-layout[m[33m)[m Merge branch 'main' into feature/t04-load-inv-layout
+[33m88c3e15[m[33m ([m[1;31morigin/feature/t05-picking-distance[m[33m)[m Merge branch 'main' into feature/t05-picking-distance
+[33ma522025[m Merge pull request #10 from duongmai31261028864-spec/feature/t03-repl-status
