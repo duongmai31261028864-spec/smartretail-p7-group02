@@ -6,6 +6,8 @@
 #include <cstdlib>
 #include <cmath>
 #include <iomanip>
+#include <functional>
+#include <climits>
 
 using namespace std;
 
@@ -846,6 +848,141 @@ int getStockByProduct(const vector<InventoryItem>& inventory,
     return 0;
 }
 
+vector<string> greedyRoute(
+    const vector<string>& pickList,
+    const vector<Shelf>& shelves)
+{
+    vector<string> remaining;
+    vector<string> route;
+    vector<bool> visited(pickList.size(), false);
+
+    for (const string& id : pickList)
+    {
+        Shelf shelf;
+        if (findShelf(shelves, id, shelf))
+        {
+            remaining.push_back(id);
+        }
+    }
+
+    int currentAisle = 0;
+    int currentPosition = 0;
+
+    while (route.size() < remaining.size())
+    {
+        int bestIndex = -1;
+        int bestDistance = 0;
+        Shelf bestShelf;
+
+        for (int i = 0; i < (int)remaining.size(); i++)
+        {
+            if (visited[i]) continue;
+
+            Shelf candidate;
+            if (!findShelf(shelves, remaining[i], candidate))
+                continue;
+
+            int distance = stepsBetween(
+                currentAisle, currentPosition,
+                candidate.aisle, candidate.position);
+
+            if (bestIndex == -1 ||
+                distance < bestDistance ||
+                (distance == bestDistance &&
+                 remaining[i] < remaining[bestIndex]))
+            {
+                bestIndex = i;
+                bestDistance = distance;
+                bestShelf = candidate;
+            }
+        }
+
+        if (bestIndex == -1) break;
+
+        visited[bestIndex] = true;
+        route.push_back(remaining[bestIndex]);
+
+        currentAisle = bestShelf.aisle;
+        currentPosition = bestShelf.position;
+    }
+
+    return route;
+}
+
+vector<string> optimalRoute(
+    const vector<string>& pickList,
+    const vector<Shelf>& shelves)
+{
+    vector<string> products;
+
+    for (const string& id : pickList)
+    {
+        Shelf shelf;
+        if (findShelf(shelves, id, shelf))
+        {
+            products.push_back(id);
+        }
+    }
+
+    if (products.size() > 8)
+    {
+        return {};
+    }
+
+    vector<string> bestRoute;
+    vector<string> currentRoute;
+    vector<bool> used(products.size(), false);
+
+    int bestDistance = INT_MAX;
+
+    function<void(int, int, int)> generateRoutes =
+        [&](int currentAisle, int currentPosition, int distance)
+    {
+        if (currentRoute.size() == products.size())
+        {
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestRoute = currentRoute;
+            }
+            return;
+        }
+
+        for (int i = 0; i < (int)products.size(); i++)
+        {
+            if (used[i])
+                continue;
+
+            Shelf shelf;
+            findShelf(shelves, products[i], shelf);
+
+            int nextDistance = distance + stepsBetween(
+                currentAisle,
+                currentPosition,
+                shelf.aisle,
+                shelf.position);
+
+            if (nextDistance >= bestDistance)
+                continue;
+
+            used[i] = true;
+            currentRoute.push_back(products[i]);
+
+            generateRoutes(
+                shelf.aisle,
+                shelf.position,
+                nextDistance);
+
+            currentRoute.pop_back();
+            used[i] = false;
+        }
+    };
+
+    generateRoutes(0, 0, 0);
+
+    return bestRoute;
+}
+
 int main(int argc, char *argv[])
 {
     if (argc < 2)
@@ -917,6 +1054,51 @@ int main(int argc, char *argv[])
     }
     cout << endl;
     cout << "Total route distance: " << routeLength(pickList, shelves) << " steps" << endl;
+
+    // T14: Greedy Route
+    vector<string> greedy = greedyRoute(pickList, shelves);
+
+    cout << "\nPICKING ROUTE" << endl;
+    cout << "Greedy route: ";
+
+    for (const string& id : greedy)
+    {
+        cout << id << " ";
+    }
+
+    cout << "\nGreedy distance: "
+         << routeLength(greedy, shelves) << endl;
+
+    // T14: Optimal Route
+    vector<string> optimal = optimalRoute(pickList, shelves);
+
+    int validProductCount = 0;
+
+for (const string& id : pickList)
+{
+    Shelf shelf;
+    if (findShelf(shelves, id, shelf))
+    {
+        validProductCount++;
+    }
+}
+
+if (validProductCount <= 8)
+    {
+        cout << "Optimal route: ";
+
+        for (const string& id : optimal)
+        {
+            cout << id << " ";
+        }
+
+        cout << "\nOptimal distance: "
+             << routeLength(optimal, shelves) << endl;
+    }
+    else
+    {
+        cout << "Optimal route: Skipped (more than 8 products)" << endl;
+    }
 
     return 0;
 }
