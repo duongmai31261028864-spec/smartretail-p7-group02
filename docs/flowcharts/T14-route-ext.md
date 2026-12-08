@@ -33,6 +33,7 @@ flowchart TD
 
 ### Flowchart
 
+
 ```mermaid
 flowchart TD
     A([Start]) --> B[Read pick list and shelves]
@@ -41,19 +42,21 @@ flowchart TD
     D -- No --> E[Skip Optimal Route]
     D -- Yes --> F[Initialize best distance to infinity]
     F --> G[Generate product permutations recursively]
-    G --> H[Calculate route distance from entrance 0,0]
-    H --> I{All products visited?}
-    I -- No --> G
-    I -- Yes --> J{Distance smaller than best?}
-    J -- Yes --> K[Update best distance and route]
-    J -- No --> L[Continue searching]
-    K --> L
-    L --> M{All permutations checked?}
-    M -- No --> G
-    M -- Yes --> N[Return shortest route]
-    E --> O([End])
-    N --> O
+    G --> H[Calculate next route distance]
+    H --> I{Distance >= best distance?}
+    I -- Yes --> J[Prune this branch]
+    I -- No --> K{All products visited?}
+    K -- No --> L[Continue recursive search]
+    K -- Yes --> M[Update best distance and route]
+    J --> N{More permutations to explore?}
+    L --> N
+    M --> N
+    N -- Yes --> G
+    N -- No --> O[Return shortest route]
+    E --> P([End])
+    O --> P
 ```
+
 
 ## 3. Distance Calculation
 
@@ -78,5 +81,5 @@ The total route distance is the sum of distances between consecutive positions.
 ## 5. Complexity
 
 - **Greedy Route:** Approximately O(n²), where n is the number of valid products.
-- **Optimal Route:** O(n! × n) due to recursive permutation generation and route distance calculation.
+- **Optimal Route:** O(n! × n) worst-case complexity due to recursive permutation generation and route distance calculation. Branch pruning may reduce the actual search.
 - Optimal Route is limited to 8 valid products to keep the search manageable.
